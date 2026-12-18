@@ -15,6 +15,9 @@ type Candidate = {
   scopusUrl: string;
   matchScore: number;
   matchReasons: string[];
+  issn?: string;
+  checkedAt?: string;
+  feeEvidence?: string;
 };
 type Stage = { id: string; title: string; outcome: string; actions: string[] };
 type AgentResult = {
@@ -85,7 +88,8 @@ export default function PublishingAgentClient() {
       ...result.readiness.checks.map((check) => `${check.passed ? "PASS" : "FIX"}: ${check.label}`),
       "",
       "JOURNAL LADDER",
-      ...result.candidates.map((journal, index) => `${index + 1}. ${journal.name} (${journal.matchScore}/100)\n   ${journal.costLabel}\n   ${journal.matchReasons.join("; ")}\n   Official: ${journal.officialUrl}\n   Scopus check: ${journal.scopusUrl}`),
+      ...(result.candidates.length === 0 ? ["No evidenced zero-fee scope matches found."] : []),
+      ...result.candidates.map((journal, index) => `${index + 1}. ${journal.name} (${journal.matchScore}/100)\n   ${journal.costLabel}\n   ${journal.matchReasons.join("; ")}\n   ISSN-L: ${journal.issn || "unverified"} · Fee evidence: ${journal.feeEvidence && journal.checkedAt ? `${journal.feeEvidence} (reviewed ${journal.checkedAt})` : "not yet reviewed"}\n   Official: ${journal.officialUrl}\n   Scopus check: ${journal.scopusUrl}`),
       "",
       "COST PLAN",
       ...result.costPlan.map((item) => `- ${item}`),
@@ -162,15 +166,18 @@ export default function PublishingAgentClient() {
             <div className={styles.checks}>{result.readiness.checks.map((check) => <span className={check.passed ? styles.pass : styles.fix} key={check.label}>{check.passed ? "✓" : "!"} {check.label}</span>)}</div>
           </div>
 
-          <div className={styles.sectionHead}><div><span className={styles.eyebrow}>JOURNAL LADDER</span><h2>Ranked candidates for manual scope and Scopus verification</h2></div><p>Match scores are decision support, not acceptance probabilities.</p></div>
+          <div className={styles.sectionHead}><div><span className={styles.eyebrow}>JOURNAL LADDER</span><h2>Ranked candidates for manual scope and Scopus verification</h2></div><p>Match scores measure topic fit only, not cost or acceptance probability. These checks cover technical readiness and citation hygiene only: they carry no weight in peer review at any journal, and no paid Mabrig tool buys priority or acceptance.</p></div>
+          {result.candidates.length === 0 && <p>No evidenced zero-fee scope matches found. None of the journals in the current Scopus set matches this manuscript&apos;s topic, so no unrelated journal is recommended automatically. Try more specific keywords or a clearer field.</p>}
           <div className={styles.candidateGrid}>{result.candidates.map((journal, index) => (
             <article className={styles.candidate} key={journal.id}>
-              <div className={styles.candidateTop}><span className={styles.rank}>#{index + 1}</span><strong>{journal.matchScore}/100 fit signal</strong></div>
+              <div className={styles.candidateTop}><span className={styles.rank}>#{index + 1}</span><strong>{journal.matchScore}/100 topic fit</strong></div>
               <h3>{journal.name}</h3><p>{journal.discipline} · {journal.publisher}</p>
               <span className={styles.cost}>{journal.costLabel}</span>
               <ul>{journal.matchReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               <p className={styles.costNote}>{journal.costNote}</p>
-              <div className={styles.links}><a href={journal.scopusUrl} target="_blank" rel="noreferrer">Verify in Scopus ↗</a><a href={journal.officialUrl} target="_blank" rel="noreferrer">Official journal ↗</a></div>
+              <p>ISSN-L: {journal.issn || "not yet verified — match the ISSN in Scopus Sources"}</p>
+              <p>{journal.feeEvidence && journal.checkedAt ? `Fee evidence reviewed: ${journal.checkedAt}` : "Fee evidence not yet reviewed — confirm fees on the official site before relying on the cost route."}</p>
+              <div className={styles.links}><a href={journal.scopusUrl} target="_blank" rel="noreferrer">Verify in Scopus ↗</a><a href={journal.officialUrl} target="_blank" rel="noreferrer">Official journal ↗</a>{journal.feeEvidence && <a href={journal.feeEvidence} target="_blank" rel="noreferrer">Fee evidence ↗</a>}</div>
             </article>
           ))}</div>
 
@@ -179,7 +186,11 @@ export default function PublishingAgentClient() {
             <div className={styles.redPanel}><span className={styles.eyebrow}>STOP SIGNALS</span><h2>Do not submit or pay when…</h2><ul>{result.redFlags.map((item) => <li key={item}>{item}</li>)}</ul></div>
           </div>
 
-          {result.aiBriefing && <section className={styles.aiBrief}><span className={styles.eyebrow}>AI TECHNICAL BRIEFING</span><div>{result.aiBriefing}</div></section>}
+          {result.aiBriefing && <section className={`${styles.aiBrief} ${styles.aiBriefUnverified}`} aria-label="Model-generated briefing, unverified">
+            <span className={styles.eyebrow}>AI TECHNICAL BRIEFING · MODEL-GENERATED · UNVERIFIED</span>
+            <p className={styles.aiWarning}>This text was written by an AI model, not drawn from the verified journal set above. It may be wrong. Treat it as suggestions only, and rely on the ranked candidates, red flags, Scopus Sources and each journal&apos;s official site for any claim about indexing, fees or policies.</p>
+            <div>{result.aiBriefing}</div>
+          </section>}
 
           <div className={styles.sectionHead}><div><span className={styles.eyebrow}>COMPLETE WORKFLOW</span><h2>From manuscript diagnosis to verified publication record</h2></div></div>
           <div className={styles.stages}>{result.stages.map((stage) => <article key={stage.id}><h3>{stage.title}</h3><p>{stage.outcome}</p><ul>{stage.actions.map((action) => <li key={action}>{action}</li>)}</ul></article>)}</div>

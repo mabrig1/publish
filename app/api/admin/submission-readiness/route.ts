@@ -4,6 +4,7 @@ import { generateWithAiFallback } from "@/lib/ai-provider";
 import { calculateSubmissionReadiness, READINESS_CHECKS } from "@/lib/submission-readiness";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   if (!requestHasAdminSession(request)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });

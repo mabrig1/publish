@@ -5,6 +5,7 @@ import { normalizeOpenAlexSource, type Journal } from "@/lib/journals";
 import { buildScholarStrategy } from "@/lib/scholar-strategy";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 type Work = {
   primary_location?: { source?: Parameters<typeof normalizeOpenAlexSource>[0] | null } | null;

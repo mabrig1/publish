@@ -15,6 +15,12 @@ export type ScopusJournal = {
   officialUrl: string;
   scopusSearchTerm: string;
   verificationNote: string;
+  /** ISSN-L, confirmed against the journal's OpenAlex source record. Empty when unverified. */
+  issn: string;
+  /** ISO date on which `feeEvidence` was fetched and found to state the fee policy. Empty when unverified. */
+  checkedAt: string;
+  /** Official page stating the author fee / APC policy. Empty when no such page has been confirmed. */
+  feeEvidence: string;
 };
 
 export const scopusCostMeta: Record<ScopusCostRoute, { label: string; priority: number }> = {
@@ -39,6 +45,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://jmlr.org/",
     scopusSearchTerm: "Journal of Machine Learning Research",
     verificationNote: currentCoverageNotice,
+    issn: "1532-4435",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "joss",
@@ -51,6 +60,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://joss.theoj.org/",
     scopusSearchTerm: "Journal of Open Source Software",
     verificationNote: currentCoverageNotice,
+    issn: "2475-9066",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "lmcs",
@@ -63,6 +75,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://lmcs.episciences.org/",
     scopusSearchTerm: "Logical Methods in Computer Science",
     verificationNote: currentCoverageNotice,
+    issn: "1860-5974",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "theory-of-computing",
@@ -75,6 +90,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://theoryofcomputing.org/",
     scopusSearchTerm: "Theory of Computing",
     verificationNote: currentCoverageNotice,
+    issn: "1557-2862",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "jstatsoft",
@@ -87,6 +105,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.jstatsoft.org/",
     scopusSearchTerm: "Journal of Statistical Software",
     verificationNote: currentCoverageNotice,
+    issn: "1548-7660",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "journal-political-ecology",
@@ -99,6 +120,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://journals.librarypublishing.arizona.edu/jpe/",
     scopusSearchTerm: "Journal of Political Ecology",
     verificationNote: currentCoverageNotice,
+    issn: "1073-0451",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "public-administration-development",
@@ -111,6 +135,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://onlinelibrary.wiley.com/journal/1099162x",
     scopusSearchTerm: "Public Administration and Development",
     verificationNote: currentCoverageNotice,
+    issn: "0271-2075",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "local-government-studies",
@@ -123,6 +150,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.tandfonline.com/journals/flgs20",
     scopusSearchTerm: "Local Government Studies",
     verificationNote: currentCoverageNotice,
+    issn: "0300-3930",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "international-review-administrative-sciences",
@@ -135,6 +165,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://journals.sagepub.com/home/ras",
     scopusSearchTerm: "International Review of Administrative Sciences",
     verificationNote: currentCoverageNotice,
+    issn: "0020-8523",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "international-journal-public-administration",
@@ -147,6 +180,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.tandfonline.com/journals/lpad20",
     scopusSearchTerm: "International Journal of Public Administration",
     verificationNote: currentCoverageNotice,
+    issn: "0190-0692",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "revista-administracao-publica",
@@ -159,6 +195,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.scielo.br/j/rap/",
     scopusSearchTerm: "Revista de Administracao Publica",
     verificationNote: currentCoverageNotice,
+    issn: "0034-7612",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "survey-research-methods",
@@ -171,6 +210,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://ojs.ub.uni-konstanz.de/srm/",
     scopusSearchTerm: "Survey Research Methods",
     verificationNote: currentCoverageNotice,
+    issn: "1864-3361",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "ajet",
@@ -183,6 +225,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://ajet.org.au/",
     scopusSearchTerm: "Australasian Journal of Educational Technology",
     verificationNote: currentCoverageNotice,
+    issn: "1449-3098",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "ets",
@@ -195,6 +240,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.j-ets.net/",
     scopusSearchTerm: "Educational Technology and Society",
     verificationNote: currentCoverageNotice,
+    issn: "1176-3647",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "canadian-higher-education",
@@ -207,6 +255,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://journals.sfu.ca/cjhe/index.php/cjhe",
     scopusSearchTerm: "Canadian Journal of Higher Education",
     verificationNote: currentCoverageNotice,
+    issn: "0316-1218",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "philosophers-imprint",
@@ -219,6 +270,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://journals.publishing.umich.edu/phimp/",
     scopusSearchTerm: "Philosophers Imprint",
     verificationNote: currentCoverageNotice,
+    issn: "1533-628X",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "glossa",
@@ -231,6 +285,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.glossa-journal.org/",
     scopusSearchTerm: "Glossa A Journal of General Linguistics",
     verificationNote: currentCoverageNotice,
+    issn: "2397-1835",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "college-research-libraries",
@@ -243,6 +300,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://crl.acrl.org/",
     scopusSearchTerm: "College and Research Libraries",
     verificationNote: currentCoverageNotice,
+    issn: "0010-0870",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "emerging-infectious-diseases",
@@ -255,6 +315,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://wwwnc.cdc.gov/eid/",
     scopusSearchTerm: "Emerging Infectious Diseases",
     verificationNote: currentCoverageNotice,
+    issn: "1080-6040",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "balkan-medical-journal",
@@ -267,6 +330,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://balkanmedicaljournal.org/",
     scopusSearchTerm: "Balkan Medical Journal",
     verificationNote: currentCoverageNotice,
+    issn: "1301-3149",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "acs-central-science",
@@ -279,6 +345,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://pubs.acs.org/journal/acscii",
     scopusSearchTerm: "ACS Central Science",
     verificationNote: currentCoverageNotice,
+    issn: "2374-7943",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "beilstein-organic-chemistry",
@@ -291,6 +360,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.beilstein-journals.org/bjoc/",
     scopusSearchTerm: "Beilstein Journal of Organic Chemistry",
     verificationNote: currentCoverageNotice,
+    issn: "1860-5397",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "brazilian-journal-geology",
@@ -303,6 +375,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.scielo.br/j/bjgeo/",
     scopusSearchTerm: "Brazilian Journal of Geology",
     verificationNote: currentCoverageNotice,
+    issn: "2317-4692",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "perspectives-ecology-conservation",
@@ -315,6 +390,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.sciencedirect.com/journal/perspectives-in-ecology-and-conservation",
     scopusSearchTerm: "Perspectives in Ecology and Conservation",
     verificationNote: currentCoverageNotice,
+    issn: "2530-0644",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "borsa-istanbul-review",
@@ -327,6 +405,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.sciencedirect.com/journal/borsa-istanbul-review",
     scopusSearchTerm: "Borsa Istanbul Review",
     verificationNote: currentCoverageNotice,
+    issn: "2214-8450",
+    checkedAt: "",
+    feeEvidence: "",
   },
   {
     id: "nuclear-engineering-technology",
@@ -339,6 +420,9 @@ export const scopusJournals: ScopusJournal[] = [
     officialUrl: "https://www.sciencedirect.com/journal/nuclear-engineering-and-technology",
     scopusSearchTerm: "Nuclear Engineering and Technology",
     verificationNote: currentCoverageNotice,
+    issn: "1738-5733",
+    checkedAt: "",
+    feeEvidence: "",
   },
 ];
 
