@@ -3,6 +3,7 @@ import { requestHasAdminSession } from "@/lib/admin-auth";
 import { generateWithAiFallback } from "@/lib/ai-provider";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 function cleanDoi(value: string) {
   return value.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "").trim();

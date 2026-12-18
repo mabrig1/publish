@@ -3,6 +3,7 @@ import { generateWithAiFallback } from "@/lib/ai-provider";
 import { normalizeOpenAlexSource, type Journal } from "@/lib/journals";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 type Work = {
   primary_location?: { source?: Parameters<typeof normalizeOpenAlexSource>[0] | null } | null;

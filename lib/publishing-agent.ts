@@ -1,3 +1,4 @@
+import { topicSynonyms } from "@/lib/journal-topic-synonyms";
 import { scopusCostMeta, scopusJournals, scopusSourcesUrl, type ScopusJournal } from "@/lib/scopus-journals";
 
 export type PublishingAgentInput = {
@@ -12,8 +13,15 @@ export type PublishingAgentInput = {
 };
 
 export type RankedScopusJournal = ScopusJournal & {
+  /** Topic/scope fit only (0–100). Cost never contributes. */
   matchScore: number;
   matchReasons: string[];
+  /** Journal fieldTags matched directly or via the synonym layer; never empty. */
+  matchedTags: string[];
+  /** Whether the cost route fits the selected budget. Secondary sort key only. */
+  affordable: boolean;
+  /** Lower is cheaper; from scopusCostMeta. */
+  costPriority: number;
   scopusUrl: string;
   costLabel: string;
 };
@@ -25,18 +33,8 @@ const budgetPriority: Record<PublishingAgentInput["budget"], number> = {
   flexible: 3,
 };
 
-function words(value: string) {
-  return value.toLowerCase().match(/[a-z][a-z-]{2,}/g) ?? [];
-}
-
 function includesAny(text: string, terms: string[]) {
   return terms.some((term) => text.includes(term));
-}
-
-function phraseMatch(text: string, phrase: string) {
-  const normalized = phrase.toLowerCase().trim();
-  if (normalized.length >= 3) return text.includes(normalized);
-  return text.split(/[^a-z0-9]+/).includes(normalized);
 }
 
 function readiness(input: PublishingAgentInput) {
@@ -62,45 +60,118 @@ function readiness(input: PublishingAgentInput) {
   };
 }
 
-export function rankScopusJournals(input: PublishingAgentInput, limit = 6): RankedScopusJournal[] {
-  const manuscriptText = `${input.field} ${input.keywords} ${input.title} ${input.abstract}`.toLowerCase();
-  const priorityText = `${input.field} ${input.keywords} ${input.title}`.toLowerCase();
-  const manuscriptWords = new Set(words(manuscriptText));
-  const genericTerms = new Set(["analysis", "data", "research", "study", "result", "method", "article", "science"]);
+// Words too broad to count as a discipline match on their own.
+const broadDisciplineWords = new Set([
+  "analysis", "data", "research", "study", "result", "method", "article", "science", "sciences",
+  "studies", "public", "social", "general", "international", "applied", "digital", "higher", "interdisciplinary",
+]);
 
-  return scopusJournals
-    .map((journal) => {
-      let score = 10;
+function stem(token: string) {
+  return token.length > 4 && token.endsWith("s") && !token.endsWith("ss") ? token.slice(0, -1) : token;
+}
+
+/** Lowercase, strip punctuation, drop trailing plural "s", pad with spaces for whole-word matching. */
+function normalizeTerms(value: string) {
+  const tokens = value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(stem);
+  return ` ${tokens.join(" ")} `;
+}
+
+function containsTerm(normalizedText: string, term: string) {
+  const needle = normalizeTerms(term);
+  return needle.trim().length > 0 && normalizedText.includes(needle);
+}
+
+/** Broader fieldTags implied by specialist vocabulary in the text, with the term that implied each. */
+function expandSynonyms(normalizedText: string, synonyms: Record<string, string[]>) {
+  const implied = new Map<string, string>();
+  for (const [term, parents] of Object.entries(synonyms)) {
+    if (!containsTerm(normalizedText, term)) continue;
+    for (const parent of parents) {
+      const key = normalizeTerms(parent).trim();
+      if (!implied.has(key)) implied.set(key, term);
+    }
+  }
+  return implied;
+}
+
+/**
+ * Deterministic ordering that never falls through to array position:
+ * topic relevance, then matched-tag count, then affordability and cost route, then name.
+ */
+export function compareRankedJournals(a: RankedScopusJournal, b: RankedScopusJournal) {
+  return (
+    b.matchScore - a.matchScore ||
+    b.matchedTags.length - a.matchedTags.length ||
+    Number(b.affordable) - Number(a.affordable) ||
+    a.costPriority - b.costPriority ||
+    a.name.localeCompare(b.name, "en") ||
+    a.id.localeCompare(b.id, "en")
+  );
+}
+
+/**
+ * Rank Scopus candidates by topic/scope fit only. `matchScore` is relevance; affordability is
+ * reported separately (`affordable`, `costPriority`) and used only as a tie-breaker. Journals
+ * with no matched topic tag are never returned, so an unrelated manuscript yields `[]`.
+ */
+export function rankScopusJournals(
+  input: PublishingAgentInput,
+  limit = 6,
+  journals: readonly ScopusJournal[] = scopusJournals,
+  synonyms: Record<string, string[]> = topicSynonyms,
+): RankedScopusJournal[] {
+  const fullText = normalizeTerms(`${input.field} ${input.keywords} ${input.title} ${input.abstract}`);
+  const priorityText = normalizeTerms(`${input.field} ${input.keywords} ${input.title}`);
+  const impliedFull = expandSynonyms(fullText, synonyms);
+  const impliedPriority = expandSynonyms(priorityText, synonyms);
+
+  return journals
+    .flatMap((journal) => {
+      const viaSynonym: string[] = [];
       const matchedTags = journal.fieldTags.filter((tag) => {
-        const tagWords = words(tag);
-        const exactMatch = phraseMatch(manuscriptText, tag);
-        const distinctiveMatch = tagWords.some((word) => word.length >= 6 && !genericTerms.has(word) && manuscriptWords.has(word));
-        return exactMatch || distinctiveMatch;
+        if (containsTerm(fullText, tag)) return true;
+        const source = impliedFull.get(normalizeTerms(tag).trim());
+        if (source) viaSynonym.push(source);
+        return Boolean(source);
       });
-      score += Math.min(matchedTags.length * 12, 60);
-      if (journal.fieldTags.some((tag) => phraseMatch(priorityText, tag))) score += 18;
-      const disciplineWords = words(journal.discipline).filter((word) => word.length >= 6 && !genericTerms.has(word));
-      if (disciplineWords.some((word) => priorityText.includes(word))) score += 8;
+      if (matchedTags.length === 0) return [];
+
+      const priorityMatch = journal.fieldTags.some(
+        (tag) => containsTerm(priorityText, tag) || impliedPriority.has(normalizeTerms(tag).trim()),
+      );
+      const disciplineWords = normalizeTerms(journal.discipline)
+        .trim()
+        .split(" ")
+        .filter((word) => word.length >= 6 && !broadDisciplineWords.has(word));
+      const disciplineMatch = disciplineWords.some(
+        (word) => priorityText.includes(` ${word} `) || impliedPriority.has(word),
+      );
+
+      let score = 10 + Math.min(matchedTags.length * 15, 60);
+      if (priorityMatch) score += 20;
+      if (disciplineMatch) score += 10;
 
       const costPriority = scopusCostMeta[journal.costRoute].priority;
       const affordable = costPriority <= budgetPriority[input.budget];
-      if (affordable) score += input.budget === "zero" ? 22 : 14;
-      else score -= 18;
 
-      const matchReasons: string[] = [];
-      if (matchedTags.length) matchReasons.push(`Topic overlap: ${matchedTags.slice(0, 3).join(", ")}`);
-      else matchReasons.push("Broad field match needs manual scope review");
-      matchReasons.push(affordable ? "Fits the selected cost ceiling as a starting route" : "May exceed the selected cost ceiling; investigate waivers or exclude");
+      const via = [...new Set(viaSynonym)];
+      const matchReasons = [
+        `Topic overlap: ${matchedTags.slice(0, 3).join(", ")}${via.length ? ` (from: ${via.slice(0, 3).join(", ")})` : ""}`,
+        affordable ? "Fits the selected cost ceiling as a starting route" : "May exceed the selected cost ceiling; investigate waivers or exclude",
+      ];
 
-      return {
+      return [{
         ...journal,
-        matchScore: Math.max(0, Math.min(score, 100)),
+        matchScore: Math.min(score, 100),
         matchReasons,
+        matchedTags,
+        affordable,
+        costPriority,
         scopusUrl: scopusSourcesUrl(journal.scopusSearchTerm),
         costLabel: scopusCostMeta[journal.costRoute].label,
-      };
+      }];
     })
-    .sort((a, b) => b.matchScore - a.matchScore || scopusCostMeta[a.costRoute].priority - scopusCostMeta[b.costRoute].priority)
+    .sort(compareRankedJournals)
     .slice(0, limit);
 }
 
@@ -146,6 +217,7 @@ export function buildPublishingPlan(input: PublishingAgentInput) {
         actions: [
           "Read at least five recent articles from each candidate and compare topic, method, population and article type.",
           "Verify exact title and ISSN in Scopus Sources; reject discontinued coverage or mismatched titles.",
+          "Confirm the ISSN record on the ISSN Portal matches the exact title and publisher, and that the journal publishes its peer-review process and a COPE-aligned publication-ethics and malpractice statement.",
           "Verify the official APC, waiver, subscription and institutional-agreement routes on the same day the shortlist is finalized.",
         ],
       },
@@ -155,7 +227,7 @@ export function buildPublishingPlan(input: PublishingAgentInput) {
         outcome: "A journal-specific manuscript, cover letter, declarations and clean technical files.",
         actions: [
           "Follow the current author guidelines for word count, headings, references, figures, tables and supplementary files.",
-          "Prepare authorship, ORCID, ethics, consent, funding, conflicts, data availability and AI-use disclosures where applicable.",
+          "Prepare authorship (with CRediT contributor roles), ORCID, ethics, consent, funding, conflicts, data availability and AI-use disclosures where applicable.",
           "Write a brief cover letter explaining fit and contribution without exaggerated novelty or invented metrics.",
         ],
       },
@@ -186,11 +258,15 @@ export function buildPublishingPlan(input: PublishingAgentInput) {
       "Payment requested through a personal account, chat message or unrelated domain.",
       "Hidden APCs, unclear waiver rules, fake metrics, copied editorial-board identities or a mismatched ISSN.",
       "Pressure to add citations that do not improve the manuscript or to conceal AI-generated/fabricated content.",
+      "\"Scopus-ready\", \"under Scopus evaluation\" or \"applied to Scopus\" used as a selling point. Applying is not coverage; only a current Scopus Sources record counts.",
+      "No ISSN Portal record for the exact title, or no public peer-review description or publication-ethics statement. Scopus treats all three as minimum criteria before it will evaluate a journal.",
     ],
     evidenceSources: [
       { label: "Scopus Sources", url: scopusSourcesUrl() },
       { label: "DOAJ journal search", url: "https://doaj.org/" },
       { label: "Think. Check. Submit.", url: "https://thinkchecksubmit.org/journals/" },
+      { label: "ISSN Portal", url: "https://portal.issn.org/" },
+      { label: "COPE Core Practices", url: "https://publicationethics.org/core-practices" },
       { label: "EQUATOR reporting guidelines", url: "https://www.equator-network.org/" },
     ],
   };
